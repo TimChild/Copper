@@ -431,6 +431,29 @@ there was no release in between to bridge them. So:
   `Signing.developerIDRequirement` in one commit. Dropping it changes the requirement, and with
   it every grant: not worth doing on its own.
 
+### The bridge for Coppers up to 1.0.20261124.117
+
+Coppers up to 1.0.20261124.117 (and .122's self-signed side) pin the old self-signed certificate
+(`76264b1f…`) and refuse every Developer ID release: *Downloading… → Retry Update*, for good
+(`update.log`: `does not satisfy identifier "com.collinrijock.copper" and certificate leaf = H"76264b1f…"`).
+**1.0.20261126.123** (2026-11-30, branch `bridge/1.0.20261126.123`, not merged to `fork`) is the
+.117 code with one change, `Signing.releaseRequirement` also accepting a Developer ID of
+62D5L6T44Y or 95X7XYUVNX, signed with the old certificate. Its version sorts between .122 and
+.124, so .124 and later never offer it. Its stable-name assets (`copper-macos-*.zip`/`.dmg`,
+`copper-install.sh`) are the notarized 1.0.20261127.126's, so fresh installs stay notarized;
+only `copper-version.json` and the versioned zips are the bridge's.
+
+It is the **latest** release until 2026-12-07 12:00 (US Eastern): ≤ .117 Coppers stage it
+within six hours of running, then take the newest Developer ID release once `latest` points back
+at it. A one-shot LaunchAgent on Felipe's Mac mini (`com.exowatt.copper-bridge-end`,
+`~/bin/copper-bridge-end.sh`) does that: marks the newest Developer ID release latest and puts
+the bridge back to prerelease. A release cut before then (`--latest`) ends the window early;
+that is fine. Proven end to end in a probe world with the real updater:
+.117 → .123 → 1.0.20261127.126 (notarized, 62D5L6T44Y).
+
+A .124 pins 95X7XYUVNX alone and can only be bridged by a release that team signs; its people
+reinstall once (above).
+
 ## Development builds have their own identity
 
 `./build.sh` without `COPPER_RELEASE=1` (and without the `dmg`/`ship` steps) builds

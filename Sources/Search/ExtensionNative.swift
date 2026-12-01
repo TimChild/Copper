@@ -107,6 +107,13 @@ enum ExtensionNative {
         }
     }
 
+    /// Fork (descriptors): how many connected hosts were finished, and so
+    /// had their pipes closed, by `HostPipe.sweep`. On the main thread, when
+    /// the process runs short of file descriptors (Fork/Descriptors.swift).
+    static func sweep() -> Int {
+        Live.pipes.values.filter { $0.sweep() }.count
+    }
+
     /// Hosts that are connected, held until they end.
     private enum Live {
         nonisolated(unsafe) static var pipes: [ObjectIdentifier: HostPipe] = [:]
@@ -133,6 +140,16 @@ final class HostPipe: @unchecked Sendable {
     var onExit: (() -> Void)?
     private var waiters: [CheckedContinuation<Any?, Error>] = []
     private var finished = false
+    // Fork (native-close): this process's two ends of the pipes are closed
+    // when the host ends, not whenever this object happens to be released —
+    // a connected port and its host hold each other, so that was never. No
+    // read or write may touch a descriptor once it is closed (its number is
+    // some other file's by then), hence a lock on each end.
+    private let reading = NSLock()
+    private let writing = NSLock()
+    private var closed = false
+    /// Fork (descriptors): `sweep` saw this host ended once already (main thread).
+    private var sweptEnded = false
     /// For NativeFrames' log (a probe world's only).
     private let name: String
 
@@ -147,11 +164,14 @@ final class HostPipe: @unchecked Sendable {
 
     func start() throws {
         output.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let chunk = handle.availableData
-            guard let self else { return }
+            // Fork (native-close): nobody left to hear it; let the descriptor go.
+            guard let self else { handle.readabilityHandler = nil; return }
+            self.reading.lock()
+            let chunk = self.closed ? nil : handle.availableData
+            self.reading.unlock()
+            guard let chunk else { return }
             if chunk.isEmpty {
-                handle.readabilityHandler = nil
-                self.finish()
+                self.finish() // clears this handler, under the lock
                 return
             }
             self.take(chunk)
@@ -167,7 +187,11 @@ final class HostPipe: @unchecked Sendable {
             // an output a child of the host still holds open.
             DispatchQueue.global().asyncAfter(deadline: .now() + 1) { self?.finish() }
         }
-        try process.run()
+        // Fork (native-close): a message written to a host that has just
+        // exited is an error for `write`'s caller, not a SIGPIPE for Copper.
+        _ = fcntl(input.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
+        // A host that never started has ended.
+        do { try process.run() } catch { finish(); throw error }
         if NativeFrames.on { NativeFrames.event(name, "started \(process.processIdentifier) \(process.arguments?.joined(separator: " ") ?? "")") }
     }
 
@@ -175,7 +199,9 @@ final class HostPipe: @unchecked Sendable {
     var running: Bool { process.isRunning }
 
     func stop() {
-        output.fileHandleForReading.readabilityHandler = nil
+        reading.lock() // Fork (native-close): a closed handle is left alone
+        if !closed { output.fileHandleForReading.readabilityHandler = nil }
+        reading.unlock()
         if process.isRunning { process.terminate() }
     }
 
@@ -186,6 +212,9 @@ final class HostPipe: @unchecked Sendable {
         var frame = Data(bytes: &length, count: 4)
         frame.append(json)
         if NativeFrames.on { NativeFrames.note(">", name, json) } // Fork (native-frames)
+        writing.lock() // Fork (native-close)
+        defer { writing.unlock() }
+        guard !closed else { throw ExtensionNative.Refused(why: "Native host has exited.") }
         try input.fileHandleForWriting.write(contentsOf: frame)
     }
 
@@ -218,25 +247,53 @@ final class HostPipe: @unchecked Sendable {
             handed.append((waiters.removeFirst(), message))
         }
         let rest = messages.dropFirst(handed.count)
+        let hear = onMessage // Fork (native-close): `finish` lets go of it under the lock
         lock.unlock()
         handed.forEach { $0.0.resume(returning: $0.1) }
-        rest.forEach { onMessage?($0) }
+        rest.forEach { hear?($0) }
     }
 
     /// Reached twice for one host — once when its output closes, once when
     /// the process ends — on two different queues. Only the first pass does
     /// anything, and `onExit` changes hands under the lock so neither pass
     /// can release the closure while the other is still calling it.
-    private func finish() {
+    /// Fork (native-close): and the pipes are closed here, `onMessage` let
+    /// go of (it holds the port, which holds this). Every host an extension
+    /// connected to used to leave two descriptors open for good: Bitwarden's
+    /// extension runs its desktop proxy every five seconds while the
+    /// Bitwarden app is closed, and Copper ran out of descriptors within
+    /// hours. True when this call is the one that finished it.
+    @discardableResult
+    func finish() -> Bool {
         lock.lock()
-        guard !finished else { lock.unlock(); return }
+        guard !finished else { lock.unlock(); return false }
         finished = true
         let pending = waiters
         waiters = []
         let exit = onExit
         onExit = nil
+        onMessage = nil
         lock.unlock()
+        writing.lock()
+        reading.lock()
+        closed = true
+        output.fileHandleForReading.readabilityHandler = nil
+        try? output.fileHandleForReading.close()
+        try? input.fileHandleForWriting.close()
+        reading.unlock()
+        writing.unlock()
         pending.forEach { $0.resume(throwing: ExtensionNative.Refused(why: "Native host has exited.")) }
         exit?()
+        return true
+    }
+
+    /// Fork (descriptors): finishes a host that had already ended at the
+    /// sweep before this one and still isn't finished — true when it did.
+    /// Sweeps are a minute apart, long past the second a host's last words
+    /// are waited for (native-last-word), so nothing is cut short.
+    func sweep() -> Bool {
+        guard !running else { return false }
+        defer { sweptEnded = true }
+        return sweptEnded && finish()
     }
 }

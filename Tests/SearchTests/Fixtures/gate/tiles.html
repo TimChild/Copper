@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- browser_gate fixture (GateTests): a tile check no vendor table knows —
+     one instruction line, a 3×3 grid of 126 px tiles 4 px apart, a control
+     below. The grid is at (40, 90), 386×386 CSS px. -->
+<html><head><title>Checkout</title>
+<style>
+  body { margin: 0; font: 15px -apple-system, sans-serif }
+  #check { position: absolute; left: 40px; top: 30px; width: 400px }
+  #ask { height: 56px; padding: 8px 12px; box-sizing: border-box; background: #1a73e8; color: white }
+  #grid { display: grid; grid-template-columns: repeat(3, 126px); grid-auto-rows: 126px; gap: 4px; margin-top: 4px }
+  #grid div { background: #9ab }
+  #foot { margin-top: 8px; text-align: right }
+</style></head>
+<body>
+<div id="check">
+  <div id="ask">Select every tile with a <b>bridge</b></div>
+  <div id="grid">
+    <div role="button" tabindex="0"></div><div role="button" tabindex="0"></div><div role="button" tabindex="0"></div>
+    <div role="button" tabindex="0"></div><div role="button" tabindex="0"></div><div role="button" tabindex="0"></div>
+    <div role="button" tabindex="0"></div><div role="button" tabindex="0"></div><div role="button" tabindex="0"></div>
+  </div>
+  <div id="foot"><button type="button">Verify</button></div>
+</div>
+</body></html>

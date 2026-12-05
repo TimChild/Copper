@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- browser_gate fixture (GateTests): grids that look like a tile check and are not.
+     A: product links (tiles inside links). B: captioned cards (rows further apart
+     than columns). C: a 4x6 thumbnail wall (the grid keeps going). Each has a
+     heading above and a button below, as a check would. -->
+<html><head><title>Shop</title>
+<style>
+  body { margin: 0; font: 13px -apple-system, sans-serif }
+  section { position: absolute; top: 10px }
+  h3 { margin: 0 0 8px; font-size: 15px }
+  .g3 { display: grid; grid-template-columns: repeat(3, 60px); gap: 4px }
+  .g4 { display: grid; grid-template-columns: repeat(4, 40px); grid-auto-rows: 40px; gap: 3px }
+  a { display: block }
+  .t60 { width: 60px; height: 60px; background: #ccd }
+  .t40 { background: #dcc }
+  .cap { height: 20px; line-height: 20px }
+  button { margin-top: 8px }
+</style></head>
+<body>
+<section style="left: 10px"><h3>Featured products</h3><div class="g3"><a href="/p/0"><div tabindex="0" class="t60"></div></a><a href="/p/1"><div tabindex="0" class="t60"></div></a><a href="/p/2"><div tabindex="0" class="t60"></div></a><a href="/p/3"><div tabindex="0" class="t60"></div></a><a href="/p/4"><div tabindex="0" class="t60"></div></a><a href="/p/5"><div tabindex="0" class="t60"></div></a><a href="/p/6"><div tabindex="0" class="t60"></div></a><a href="/p/7"><div tabindex="0" class="t60"></div></a><a href="/p/8"><div tabindex="0" class="t60"></div></a></div><button type="button">Load more</button></section>
+<section style="left: 240px"><h3>Pick a plan</h3><div class="g3"><div><div role="button" tabindex="0" class="t60"></div><div class="cap">Item 1</div></div><div><div role="button" tabindex="0" class="t60"></div><div class="cap">Item 2</div></div><div><div role="button" tabindex="0" class="t60"></div><div class="cap">Item 3</div></div><div><div role="button" tabindex="0" class="t60"></div><div class="cap">Item 4</div></div><div><div role="button" tabindex="0" class="t60"></div><div class="cap">Item 5</div></div><div><div role="button" tabindex="0" class="t60"></div><div class="cap">Item 6</div></div><div><div role="button" tabindex="0" class="t60"></div><div class="cap">Item 7</div></div><div><div role="button" tabindex="0" class="t60"></div><div class="cap">Item 8</div></div><div><div role="button" tabindex="0" class="t60"></div><div class="cap">Item 9</div></div></div><button type="button">Continue</button></section>
+<section style="left: 480px"><h3>Recent photos</h3><div class="g4"><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div><div role="button" tabindex="0" class="t40"></div></div><button type="button">See all</button></section>
+</body></html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- browser_gate fixture (GateTests): vendor frames on a sign-in page, 800×600.
+     Each iframe has a srcdoc, which wins over src, so nothing is fetched; the
+     src is the address Copper reads. Only drawn check frames count. -->
+<html><head><title>Sign in</title></head>
+<body style="margin:0; font: 14px -apple-system, sans-serif">
+<form style="position:absolute; left:20px; top:20px; width:340px">
+  <input name="email" placeholder="Email"> <button type="button">Sign in</button>
+</form>
+<!-- The box to tick: drawn. -->
+<iframe title="reCAPTCHA" src="https://www.google.com/recaptcha/api2/anchor?ar=1&amp;k=fixture-key&amp;co=Z2F0ZS50ZXN0&amp;hl=en&amp;size=normal"
+  srcdoc="<p>box</p>" style="position:absolute; left:20px; top:120px; width:304px; height:78px; border:0"></iframe>
+<!-- Its challenge frame, on the page long before anyone opens it: hidden, so not a check yet. -->
+<div style="visibility:hidden; position:absolute; left:0; top:-10000px">
+  <iframe src="https://www.google.com/recaptcha/api2/bframe?hl=en&amp;k=fixture-key" srcdoc="<p>challenge</p>"
+    style="width:400px; height:580px; border:0"></iframe>
+</div>
+<!-- An invisible badge asks nothing. -->
+<iframe src="https://www.google.com/recaptcha/api2/anchor?k=fixture-key&amp;size=invisible" srcdoc="<p>badge</p>"
+  style="position:absolute; left:500px; top:530px; width:256px; height:60px; border:0"></iframe>
+<!-- An open hCaptcha challenge: drawn. -->
+<iframe src="https://newassets.hcaptcha.com/captcha/v1/fixture/static/hcaptcha.html#frame=challenge&amp;id=0abc&amp;host=gate.test"
+  srcdoc="<p>challenge</p>" style="position:absolute; left:380px; top:20px; width:400px; height:500px; border:0"></iframe>
+<!-- A video and a map are frames too, and not checks. -->
+<iframe src="https://www.youtube.com/embed/fixture" srcdoc="<p>video</p>"
+  style="position:absolute; left:20px; top:220px; width:320px; height:180px; border:0"></iframe>
+<iframe src="https://www.google.com/maps/embed?pb=fixture" srcdoc="<p>map</p>"
+  style="position:absolute; left:20px; top:410px; width:320px; height:150px; border:0"></iframe>
+</body></html>

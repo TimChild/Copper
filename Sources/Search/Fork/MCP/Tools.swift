@@ -221,6 +221,8 @@ enum Tools {
                 "text": string("The note's text"),
                 "folder": string("Default Agents, when agent access is folder"),
             ], required: ["name", "text"]),
+            // Gate.swift: finds a human check and hands it to the user; never answers one.
+            Gate.tool,
             Read.tool,
             tool("browser_navigate", "Navigate to a URL in the current tab", ["url": string("The URL to navigate to")], required: ["url"]),
             tool("browser_navigate_back", "Go back to the previous page"),
@@ -423,6 +425,7 @@ enum Tools {
             }
             return [.text(String(decoding: data, as: UTF8.self))]
         case "browser_perf_probe": return try await Probe.run(args, in: browser)
+        case Gate.name: return try await Gate.call(args, tab: tab, in: browser)
         case "browser_navigate":
             guard let raw = args["url"] as? String else { throw Failure(text: "url required") }
             guard let url = Address.url(from: raw) else { throw Failure(text: "not an address: \(raw) — pass a full URL such as https://example.com/page") }
